@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Литературный поиск</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Литературный поиск</h1>
+        <p class="subtitle">Поиск слов в литературных текстах</p>
+
+        <form id="search-form">
+            <input
+                type="text"
+                id="query"
+                placeholder="Введите слово..."
+                required
+            >
+
+            <select id="mode">
+                <option value="direct">Точный поиск</option>
+                <option value="morph">Морфологический поиск</option>
+            </select>
+
+            <button type="submit">Найти</button>
+        </form>
+
+        <section id="results" class="results"></section>
+    </main>
+
+    <script>
+        const form = document.getElementById("search-form");
+        const results = document.getElementById("results");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const query = document.getElementById("query").value;
+            const mode = document.getElementById("mode").value;
+
+            results.innerHTML = "<p>Выполняется поиск...</p>";
+
+            try {
+                const response = await fetch(
+                    `/search?query=${encodeURIComponent(query)}&mode=${mode}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Ошибка выполнения поиска");
+                }
+
+                const data = await response.json();
+
+                results.innerHTML = `
+                    <h2>Результаты поиска</h2>
+                    <p>Запрос: <strong>${query}</strong></p>
+                    <p>Всего совпадений: <strong>${data.total_count}</strong></p>
+                    <p>Найдено документов: <strong>${data.documents_found}</strong></p>
+                    <div class="document-list">
+                        ${data.results.map(item => `
+                            <div class="document">
+                                <span>${item.document}</span>
+                                <strong>${item.count}</strong>
+                            </div>
+                        `).join("")}
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `<p class="error">${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
